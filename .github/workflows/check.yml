@@ -45,7 +45,7 @@ jobs:
         if: steps.changes.outputs.cpp == 'true'
         uses: jidicula/clang-format-action@66d8cc15d747754041095258163a80414bbf54ba # v4.19.0
         with:
-          clang-format-version: '22'
+          clang-format-version: '23'
 
   determine-targets:
     name: Determine Build Targets
