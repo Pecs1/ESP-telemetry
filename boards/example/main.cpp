@@ -24,6 +24,7 @@
 //   options:
 //     - WIRELESS_USE_WIFI   - includes only wifi
 //     - WIRELESS_USE_ESPNOW - includes wifi and espnow
+//     - WIRELESS_USE_LORA   - includes only lora
 //     - WIRELESS_USE_ALL    - includes all protocols
 #define WIRELESS_USE_ESPNOW
 
