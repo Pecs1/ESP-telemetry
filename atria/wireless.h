@@ -6,10 +6,10 @@
 #ifdef WIRELESS_USE_ALL
     #define WIRELESS_USE_WIFI
     #define WIRELESS_USE_ESPNOW
-// #define WIRELESS_USE_LORA
+    #define WIRELESS_USE_LORA
 #endif
 
-#if !defined(WIRELESS_USE_WIFI) && !defined(WIRELESS_USE_ESPNOW) // && !defined(WIRELESS_USE_LORA)
+#if !defined(WIRELESS_USE_WIFI) && !defined(WIRELESS_USE_ESPNOW) && !defined(WIRELESS_USE_LORA)
     #error \
         "wireless.h: no protocol defined... You must define WIRELESS_USE_WIFI, WIRELESS_USE_ESPNOW, WIRELESS_USE_LORA, or WIRELESS_USE_ALL before including this file."
 #endif
@@ -22,6 +22,6 @@
     #include "wireless/espnow/util.h"
 #endif
 
-// #ifdef WIRELESS_USE_LORA
-// #include "wireless/lora/"
-// #endif
+#ifdef WIRELESS_USE_LORA
+    #include "wireless/lora/util.h"
+#endif

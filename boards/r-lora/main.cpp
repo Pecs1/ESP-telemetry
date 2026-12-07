@@ -1,4 +1,4 @@
-#define WIRELESS_USE_ESPNOW
+#define WIRELESS_USE_LORA
 
 #include "atria/core.h"
 #include "atria/wireless.h"
@@ -17,19 +17,10 @@ void setup() {
             // setup same as in normal,
             // just pass additional debug overhead
             logger.setMinLevel(LogLevel::DEBUG);
-
-            wifi.setupNormal();
-
-            espnow.init();
-            espnow.registerPeer(gpsMacAddress);
             break;
         }
 
         case SystemMode::NORMAL: {
-            wifi.setupNormal();
-
-            espnow.init();
-            espnow.registerPeer(gpsMacAddress);
             break;
         }
 
