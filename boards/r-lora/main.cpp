@@ -17,10 +17,13 @@ void setup() {
             // setup same as in normal,
             // just pass additional debug overhead
             logger.setMinLevel(LogLevel::DEBUG);
+
+            lora.setup();
             break;
         }
 
         case SystemMode::NORMAL: {
+            lora.setup();
             break;
         }
 
