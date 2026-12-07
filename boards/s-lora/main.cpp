@@ -22,6 +22,8 @@ void setup() {
 
             espnow.init();
             espnow.registerPeer(gpsMacAddress);
+
+            lora.setup();
             break;
         }
 
@@ -30,6 +32,8 @@ void setup() {
 
             espnow.init();
             espnow.registerPeer(gpsMacAddress);
+
+            lora.setup();
             break;
         }
 
