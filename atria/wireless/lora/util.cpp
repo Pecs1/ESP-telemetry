@@ -11,17 +11,22 @@
 #define MODULE_NAME "lora"
 #define LORA_RADIO "LR1121"
 
-SPIClass loraSPI(HSPI);
-LR1121 radio = new Module(LORA_CS, LORA_IRQ, LORA_RST, LORA_BUSY, loraSPI);
-
 namespace {
+    SPIClass loraSPI(HSPI);
+    LR1121 radio = new Module(LORA_CS, LORA_IRQ, LORA_RST, LORA_BUSY, loraSPI);
+
     volatile bool txLocked = false;
+
+    // idk what this exactly does... but it was in the lora example
+#if defined(ESP8266) || defined(ESP32)
+    ICACHE_RAM_ATTR
+#endif
+
     void loraLock(void) {
         txLocked = true;
     }
-}; // namespace
 
-// clang-format off
+    // clang-format off
     static const uint32_t rfswitch_dio_pins[] = {
         RADIOLIB_LR11X0_DIO5, 
         RADIOLIB_LR11X0_DIO6, 
@@ -40,14 +45,11 @@ namespace {
         { LR11x0::MODE_WIFI,  { LOW,  LOW }  },
         END_OF_MODE_TABLE,
     };
-// clang-format on
+    // clang-format on
+
+}; // namespace
 
 void LoraUtil::setup() {
-// idk what this exactly does... but it was in the lora example
-#if defined(ESP8266) || defined(ESP32)
-    ICACHE_RAM_ATTR
-#endif
-
     // set to correct voltage
     radio.tcxoVoltage = RadioLibTCXOVoltage_t::Voltage1V8;
 
@@ -56,7 +58,7 @@ void LoraUtil::setup() {
     digitalWrite(LORA_CS, HIGH);
     loraSPI.begin(LORA_SCK, LORA_MISO, LORA_MOSI);
 
-    logger.info(MODULE_NAME, "initializing LR1121");
+    logger.info(MODULE_NAME, "initializing %s", LORA_RADIO);
 
     ConfigLoRa_t config;
     config.frequency = RADIOLIB_UNIT_MEGA(868);
@@ -72,7 +74,6 @@ void LoraUtil::setup() {
     logger.info(MODULE_NAME, "%s successfully init", LORA_RADIO);
 
     radio.setRfSwitchTable(rfswitch_dio_pins, rfswitch_table);
-
     radio.setIrqAction(loraLock);
 }
 
