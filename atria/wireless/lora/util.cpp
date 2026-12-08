@@ -6,6 +6,7 @@
 
 #include <RadioLib.h>
 #include <SPI.h>
+#include <cstring>
 
 #define MODULE_NAME "lora"
 #define LORA_RADIO "LR1121"
@@ -14,8 +15,9 @@ SPIClass loraSPI(HSPI);
 LR1121 radio = new Module(LORA_CS, LORA_IRQ, LORA_RST, LORA_BUSY, loraSPI);
 
 namespace {
+    volatile bool txLocked = false;
     void loraLock(void) {
-        volatile bool transmissionLocked = false;
+        txLocked = true;
     }
 }; // namespace
 
@@ -72,6 +74,42 @@ void LoraUtil::setup() {
     radio.setRfSwitchTable(rfswitch_dio_pins, rfswitch_table);
 
     radio.setIrqAction(loraLock);
+}
+
+bool LoraUtil::send(const void* data, size_t len, uint32_t timeoutMs) {
+    if (data == nullptr || len == 0 || len > 256 || busy) {
+        return false;
+    }
+
+    uint8_t buf[256];
+    memcpy(buf, data, len);
+
+    busy = true;
+
+    int state = radio.startTransmit(buf, len);
+    if (state != RADIOLIB_ERR_NONE) {
+        logger.err(MODULE_NAME, "transmission failed with code: %i", state);
+        radio.finishTransmit();
+        busy = false;
+        return false;
+    }
+
+    uint32_t start = millis();
+    while (!txLocked) {
+        if ((millis() - start) >= timeoutMs) {
+            logger.err(MODULE_NAME, "transmit timeout after %lu ms",
+                       static_cast<unsigned long>(timeoutMs));
+            radio.finishTransmit();
+            busy = false;
+            return false;
+        }
+        delay(1);
+    }
+
+    txLocked = false;
+    radio.finishTransmit();
+    busy = false;
+    return true;
 }
 
 LoraUtil lora;
