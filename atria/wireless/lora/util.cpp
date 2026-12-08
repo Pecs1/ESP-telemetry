@@ -15,7 +15,7 @@ namespace {
     SPIClass loraSPI(HSPI);
     LR1121 radio = new Module(LORA_CS, LORA_IRQ, LORA_RST, LORA_BUSY, loraSPI);
 
-    volatile bool txLocked = false;
+    volatile bool radioEventFlag = false;
 
     // idk what this exactly does... but it was in the lora example
 #if defined(ESP8266) || defined(ESP32)
@@ -23,7 +23,7 @@ namespace {
 #endif
 
     void loraLock(void) {
-        txLocked = true;
+        radioEventFlag = true;
     }
 
     // clang-format off
@@ -96,7 +96,7 @@ bool LoraUtil::send(const void* data, size_t len, uint32_t timeoutMs) {
     }
 
     uint32_t start = millis();
-    while (!txLocked) {
+    while (!radioEventFlag) {
         if ((millis() - start) >= timeoutMs) {
             logger.err(MODULE_NAME, "transmit timeout after %lu ms",
                        static_cast<unsigned long>(timeoutMs));
@@ -107,9 +107,66 @@ bool LoraUtil::send(const void* data, size_t len, uint32_t timeoutMs) {
         delay(1);
     }
 
-    txLocked = false;
+    radioEventFlag = false;
     radio.finishTransmit();
     busy = false;
+    return true;
+}
+
+bool LoraUtil::receive(uint32_t timeoutMs) {
+    if (busy) {
+        return false;
+    }
+
+    busy = true;
+
+    radioEventFlag = false;
+
+    int16_t state = radio.startReceive();
+    if (state != RADIOLIB_ERR_NONE) {
+        logger.err(MODULE_NAME, "recieve failed with code: %i", state);
+        radio.finishReceive();
+        busy = false;
+        return false;
+    }
+
+    uint32_t start = millis();
+    while (!radioEventFlag) {
+        if ((millis() - start) >= timeoutMs) {
+            radio.finishReceive();
+            radioEventFlag = false;
+
+            busy = false;
+            return false;
+        }
+        delay(1);
+    }
+
+    size_t packetLength = radio.getPacketLength();
+    uint8_t buf[256];
+    if (packetLength == 0 || packetLength > sizeof(buf)) {
+        logger.err(MODULE_NAME, "invalid packet length: %u",
+                   static_cast<unsigned int>(packetLength));
+        radio.finishReceive();
+        radioEventFlag = false;
+
+        busy = false;
+        return false;
+    }
+
+    state = radio.readData(buf, packetLength);
+    radio.finishReceive();
+    radioEventFlag = false;
+
+    busy = false;
+
+    if (state != RADIOLIB_ERR_NONE) {
+        logger.err(MODULE_NAME, "readData failed with code: %i", state);
+        return false;
+    }
+
+    // TODO: (for v2?) research better option to write the data
+    Serial.write(buf, packetLength);
     return true;
 }
 
