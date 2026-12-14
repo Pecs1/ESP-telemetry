@@ -3,11 +3,21 @@
 #include "atria/core.h"
 #include "atria/wireless.h"
 
+#include <SparkFun_u-blox_GNSS_v4.h>
+#include <Wire.h>
+
 extern "C" void app_main() {
     initApp();
 }
 
+#define SDA_PIN 25
+#define SCL_PIN 26
+#define I2C_FREQ_HZ 400000
+#define GPS_HZ_POLL 25
+
 SystemMode mode;
+
+SFE_UBLOX_GNSS myGNSS;
 
 void setup() {
     mode = core.readMode();
@@ -30,6 +40,25 @@ void setup() {
 
             espnow.init();
             espnow.registerPeer(gpsMacAddress);
+
+            Wire.begin(SDA_PIN, SCL_PIN);
+            Wire.setClock(I2C_FREQ_HZ);
+
+            while (!myGNSS.begin(Wire)) {
+                logger.err(BOARD_NAME, "u-blox GNSS not detected over Wire");
+                logger.warn(BOARD_NAME, "retrying....");
+                delay(1000);
+            }
+
+            // Keep I2C traffic focused on UBX rather than ASCII NMEA chatter
+            myGNSS.setI2COutput(COM_TYPE_UBX);
+
+            // Request 25 Hz navigation rate and keep I2C polling wait short
+            myGNSS.setNavigationFrequency(GPS_HZ_POLL);
+            myGNSS.setI2CpollingWait(10);
+
+            logger.info(BOARD_NAME, "u-blox GNSS connected!");
+
             break;
         }
 
@@ -56,6 +85,15 @@ void loop() {
     switch (mode) {
         case SystemMode::NORMAL: {
             // TODO: add normal
+
+            if (myGNSS.getNAVPVT()) {
+                int32_t lat = myGNSS.getLatitude();    // degrees * 10^-7
+                int32_t lon = myGNSS.getLongitude();   // degrees * 10^-7
+                int32_t alt = myGNSS.getAltitudeMSL(); // mm above MSL
+
+                logger.info(BOARD_NAME, "lat: %li | lon: %li | alt(MSL): %limm", lat, lon, alt);
+            }
+            delay(5);
             break;
         }
 
