@@ -93,7 +93,6 @@ void loop() {
 
                 logger.info(BOARD_NAME, "lat: %li | lon: %li | alt(MSL): %limm", lat, lon, alt);
             }
-            delay(5);
             break;
         }
 
