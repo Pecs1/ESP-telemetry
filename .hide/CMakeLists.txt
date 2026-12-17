@@ -4,10 +4,10 @@ file(GLOB_RECURSE
     "../boards/${BOARD_ENV_PATH}/*.cpp"
     "../boards/${BOARD_ENV_PATH}/*.h")
 idf_component_register(
-    SRCS 
-        ${SHARED_ENV}
-        ${SHARED_SRCS}
-    PRIV_INCLUDE_DIRS 
-        ".."
-        "../boards/${BOARD_ENV_PATH}"
+    SRCS
+    ${SHARED_ENV}
+    ${SHARED_SRCS}
+    PRIV_INCLUDE_DIRS
+    ".."
+    "../boards/${BOARD_ENV_PATH}"
 )
